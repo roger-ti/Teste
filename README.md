@@ -37,6 +37,9 @@ Nao abra o `index.html` diretamente depois que o backend foi adicionado. A pagin
 
 ## O que ja funciona
 
+- Tela inicial de login.
+- Entrada com usuario e senha para alunos e professores.
+- Aba Administracao escondida ate o usuario entrar como administrador ou coordenador.
 - Area do aluno com selecao de estudante.
 - Biblioteca com livros por disciplina e ano.
 - Upload e abertura de PDFs pelo backend.
@@ -46,6 +49,15 @@ Nao abra o `index.html` diretamente depois que o backend foi adicionado. A pagin
 - Administracao de alunos, professores e coordenadores.
 - Cadastro e remocao de livros.
 - Cadastro e remocao de pessoas.
+
+## Acessos de exemplo
+
+- Aluno: `ana` / `aluno123`
+- Professor: `prof.lucia` / `prof123`
+- Coordenador: `coord.paulo` / `coord123`
+- Administrador: `admin` / `admin123`
+
+Ao cadastrar uma pessoa na Administracao, informe tambem o usuario e a senha inicial dessa pessoa.
 
 ## Estrutura
 

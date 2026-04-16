@@ -1,18 +1,31 @@
 let data = {
+  currentUser: null,
   people: [],
   books: [],
   progress: {}
 };
 
+let authToken = sessionStorage.getItem("libraryToken") || "";
+let currentUser = null;
 let currentStudent = "";
 let currentBook = null;
 
 const elements = {
-  tabs: document.querySelectorAll(".tab"),
+  tabs: document.querySelector(".tabs"),
+  tabButtons: document.querySelectorAll(".tab"),
+  sessionBar: document.querySelector("#session-bar"),
+  sessionName: document.querySelector("#session-name"),
+  logoutButton: document.querySelector("#logout-button"),
+  loginView: document.querySelector("#login-view"),
+  loginForm: document.querySelector("#login-form"),
+  loginUsername: document.querySelector("#login-username"),
+  loginPassword: document.querySelector("#login-password"),
+  loginHelp: document.querySelector("#login-help"),
   studentView: document.querySelector("#student-view"),
   readerView: document.querySelector("#reader-view"),
   teacherView: document.querySelector("#teacher-view"),
   adminView: document.querySelector("#admin-view"),
+  studentPicker: document.querySelector("#student-picker"),
   studentSelect: document.querySelector("#student-select"),
   bookList: document.querySelector("#book-list"),
   backToLibrary: document.querySelector("#back-to-library"),
@@ -31,6 +44,8 @@ const elements = {
   resetAll: document.querySelector("#reset-all"),
   personForm: document.querySelector("#person-form"),
   personName: document.querySelector("#person-name"),
+  personUsername: document.querySelector("#person-username"),
+  personPassword: document.querySelector("#person-password"),
   personRole: document.querySelector("#person-role"),
   personGroup: document.querySelector("#person-group"),
   bookForm: document.querySelector("#book-form"),
@@ -45,11 +60,16 @@ const elements = {
 };
 
 async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (authToken) {
+    headers.set("Authorization", `Bearer ${authToken}`);
+  }
+
   let response;
   try {
-    response = await fetch(path, options);
+    response = await fetch(path, { ...options, headers });
   } catch {
-    throw new Error("Backend não encontrado. Inicie o servidor com npm run dev e abra http://localhost:3000.");
+    throw new Error("Backend nao encontrado. Inicie o servidor com npm run dev e abra http://localhost:3000.");
   }
 
   if (!response.ok) {
@@ -64,12 +84,96 @@ async function api(path, options = {}) {
   return response.json();
 }
 
-async function loadData() {
-  data = await api("/api/bootstrap");
-  if (!currentStudent || !getStudents().some((student) => student.id === currentStudent)) {
-    currentStudent = getStudents()[0]?.id ?? "";
+function isAdminRole(role) {
+  return role === "admin" || role === "coordinator";
+}
+
+function canAccess(viewName) {
+  if (!currentUser) {
+    return false;
   }
+  if (viewName === "student") {
+    return currentUser.role === "student" || isAdminRole(currentUser.role);
+  }
+  if (viewName === "teacher") {
+    return currentUser.role === "teacher" || isAdminRole(currentUser.role);
+  }
+  if (viewName === "admin") {
+    return isAdminRole(currentUser.role);
+  }
+  return false;
+}
+
+function defaultViewForUser() {
+  if (!currentUser) {
+    return "login";
+  }
+  if (currentUser.role === "student") {
+    return "student";
+  }
+  if (currentUser.role === "teacher") {
+    return "teacher";
+  }
+  return "admin";
+}
+
+function setAuthenticated(payload) {
+  authToken = payload.token || authToken;
+  currentUser = payload.user || payload.currentUser || payload.data?.currentUser;
+  data = payload.data || payload;
+  sessionStorage.setItem("libraryToken", authToken);
+}
+
+async function loadData() {
+  if (!authToken) {
+    setLoggedOut();
+    return;
+  }
+
+  data = await api("/api/bootstrap");
+  currentUser = data.currentUser;
+  renderShell();
   renderAll();
+  setView(defaultViewForUser());
+}
+
+function setLoggedOut() {
+  authToken = "";
+  currentUser = null;
+  currentStudent = "";
+  currentBook = null;
+  sessionStorage.removeItem("libraryToken");
+
+  elements.loginView.classList.add("active");
+  elements.tabs.hidden = true;
+  elements.sessionBar.hidden = true;
+  elements.tabButtons.forEach((tab) => {
+    tab.classList.remove("active");
+    tab.hidden = true;
+    tab.disabled = true;
+  });
+  hideViews();
+}
+
+function hideViews() {
+  [elements.studentView, elements.readerView, elements.teacherView, elements.adminView].forEach((view) => {
+    view.classList.remove("active");
+  });
+}
+
+function renderShell() {
+  elements.loginView.classList.remove("active");
+  elements.tabs.hidden = false;
+  elements.sessionBar.hidden = false;
+  elements.sessionName.textContent = `${currentUser.name} (${getRoleLabel(currentUser.role)})`;
+  elements.resetDemo.hidden = !isAdminRole(currentUser.role);
+
+  elements.tabButtons.forEach((tab) => {
+    const allowed = canAccess(tab.dataset.view);
+    tab.hidden = !allowed;
+    tab.disabled = !allowed;
+    tab.classList.remove("active");
+  });
 }
 
 function getStudents() {
@@ -83,14 +187,18 @@ function getRoleLabel(role) {
     coordinator: "Coordenador",
     admin: "Administrador"
   };
-  return labels[role] ?? role;
+  return labels[role] || role;
 }
 
 function getStudentBookProgress(studentId, bookId) {
-  return data.progress[studentId]?.[bookId] ?? { progress: 0, correct: null };
+  return data.progress[studentId]?.[bookId] || { progress: 0, correct: null };
 }
 
 function setView(viewName) {
+  if (viewName !== "reader" && !canAccess(viewName)) {
+    viewName = defaultViewForUser();
+  }
+
   const views = {
     student: elements.studentView,
     reader: elements.readerView,
@@ -98,10 +206,10 @@ function setView(viewName) {
     admin: elements.adminView
   };
 
-  Object.values(views).forEach((view) => view.classList.remove("active"));
+  hideViews();
   views[viewName].classList.add("active");
 
-  elements.tabs.forEach((tab) => {
+  elements.tabButtons.forEach((tab) => {
     tab.classList.toggle("active", tab.dataset.view === viewName);
   });
 
@@ -128,26 +236,35 @@ function renderAll() {
 
 function renderStudents() {
   const students = getStudents();
+
+  if (currentUser.role === "student") {
+    currentStudent = currentUser.id;
+    elements.studentPicker.hidden = true;
+    elements.studentSelect.innerHTML = `<option value="${currentUser.id}">${currentUser.name}</option>`;
+    return;
+  }
+
+  elements.studentPicker.hidden = false;
   elements.studentSelect.innerHTML = students.length
     ? students.map((student) => `<option value="${student.id}">${student.name} - ${student.group || "Sem turma"}</option>`).join("")
     : `<option value="">Nenhum aluno cadastrado</option>`;
 
   if (!students.some((student) => student.id === currentStudent)) {
-    currentStudent = students[0]?.id ?? "";
+    currentStudent = students[0]?.id || "";
   }
   elements.studentSelect.value = currentStudent;
 }
 
 function renderBooks() {
   if (!data.books.length) {
-    elements.bookList.innerHTML = `<div class="empty">Nenhum livro cadastrado ainda. Use a área de Administração para subir PDFs.</div>`;
+    elements.bookList.innerHTML = `<div class="empty">Nenhum livro cadastrado ainda.</div>`;
     return;
   }
 
   elements.bookList.innerHTML = data.books
     .map((book) => {
       const item = getStudentBookProgress(currentStudent, book.id);
-      const pdfBadge = book.pdfUrl ? "PDF disponível" : "Sem PDF";
+      const pdfBadge = book.pdfUrl ? "PDF disponivel" : "Sem PDF";
       return `
         <article class="book-card">
           <div class="cover" style="background:${book.color}">${book.mark}</div>
@@ -196,7 +313,7 @@ function openBook(bookId) {
 
   const pdfButton = currentBook.pdfUrl
     ? `<a class="primary link-button" href="${currentBook.pdfUrl}" target="_blank" rel="noreferrer">Abrir PDF</a>`
-    : `<p class="notice">Este livro ainda não tem PDF anexado.</p>`;
+    : `<p class="notice">Este livro ainda nao tem PDF anexado.</p>`;
 
   elements.quizOptions.innerHTML = `
     <div class="pdf-actions">${pdfButton}</div>
@@ -249,7 +366,7 @@ async function answerQuiz(answer, button) {
 }
 
 function calculateStudentStats(studentId) {
-  const entries = Object.values(data.progress[studentId] ?? {});
+  const entries = Object.values(data.progress[studentId] || {});
   const readBooks = entries.filter((item) => item.progress > 0).length;
   const completed = entries.filter((item) => item.progress >= 100).length;
   const avgProgress = entries.length
@@ -282,8 +399,8 @@ function renderTeacherDashboard() {
 
   elements.metrics.innerHTML = `
     <article class="metric"><span>Alunos ativos</span><strong>${activeStudents}/${students.length}</strong></article>
-    <article class="metric"><span>Média de progresso</span><strong>${avgClass}%</strong></article>
-    <article class="metric"><span>Livros concluídos</span><strong>${completedBooks}</strong></article>
+    <article class="metric"><span>Media de progresso</span><strong>${avgClass}%</strong></article>
+    <article class="metric"><span>Livros concluidos</span><strong>${completedBooks}</strong></article>
     <article class="metric"><span>Livros em PDF</span><strong>${data.books.filter((book) => book.pdfUrl).length}</strong></article>
   `;
 
@@ -302,10 +419,10 @@ function renderTeacherDashboard() {
         <article class="student-row">
           <div>
             <h3>${student.name}</h3>
-            <p>${student.group || "Sem turma"} | ${student.stats.readBooks} livros iniciados, ${student.stats.completed} concluídos</p>
+            <p>${student.group || "Sem turma"} | ${student.stats.readBooks} livros iniciados, ${student.stats.completed} concluidos</p>
           </div>
           <div>
-            <strong>Progresso médio: ${student.stats.avgProgress}% | Acertos: ${student.stats.accuracy}%</strong>
+            <strong>Progresso medio: ${student.stats.avgProgress}% | Acertos: ${student.stats.accuracy}%</strong>
             <ul>${bookLines}</ul>
           </div>
           <span class="status ${needsSupport ? "watch" : "good"}">
@@ -323,7 +440,7 @@ function renderAdmin() {
       <article class="admin-item">
         <div>
           <strong>${person.name}</strong>
-          <p>${getRoleLabel(person.role)} | ${person.group || "Sem turma/setor"}</p>
+          <p>${getRoleLabel(person.role)} | usuario: ${person.username || "sem usuario"} | ${person.group || "Sem turma/setor"}</p>
         </div>
         <button class="ghost compact" data-delete-person="${person.id}">Remover</button>
       </article>
@@ -335,7 +452,7 @@ function renderAdmin() {
       <article class="admin-item">
         <div>
           <strong>${book.title}</strong>
-          <p>${book.subject} | ${book.level} | ${book.pdfName || "PDF não anexado"}</p>
+          <p>${book.subject} | ${book.level} | ${book.pdfName || "PDF nao anexado"}</p>
         </div>
         <div class="row-actions">
           ${book.pdfUrl ? `<a class="ghost compact link-button" href="${book.pdfUrl}" target="_blank" rel="noreferrer">PDF</a>` : ""}
@@ -347,36 +464,69 @@ function renderAdmin() {
 }
 
 function showError(error) {
-  const message = error.message || "Algo não funcionou como esperado.";
+  const message = error.message || "Algo nao funcionou como esperado.";
+  if (elements.loginView.classList.contains("active")) {
+    elements.loginHelp.textContent = message;
+    elements.loginHelp.classList.add("error-text");
+    return;
+  }
   elements.bookList.innerHTML = `<div class="empty">${message}</div>`;
 }
 
 function renderBackendOffline(error) {
   const protocolWarning = window.location.protocol === "file:"
-    ? "Você abriu o arquivo direto no navegador. Agora que existe backend, abra pelo endereço do servidor."
-    : "O endereço foi aberto, mas o servidor não respondeu.";
+    ? "Voce abriu o arquivo direto no navegador. Agora que existe backend, abra pelo endereco do servidor."
+    : "O endereco foi aberto, mas o servidor nao respondeu.";
 
   const message = `
     <div class="empty">
-      <strong>Backend não está rodando.</strong><br>
+      <strong>Backend nao esta rodando.</strong><br>
       ${protocolWarning}<br><br>
       1. Instale o Node.js.<br>
       2. Abra o terminal em C:\\Users\\Palavras\\Documents\\New project.<br>
       3. Rode <strong>npm install</strong>.<br>
       4. Rode <strong>npm run dev</strong>.<br>
       5. Acesse <strong>http://localhost:3000</strong>.<br><br>
-      Detalhe técnico: ${error.message}
+      Detalhe tecnico: ${error.message}
     </div>
   `;
 
-  elements.bookList.innerHTML = message;
-  elements.metrics.innerHTML = message;
-  elements.dashboard.innerHTML = "";
-  elements.peopleList.innerHTML = message;
-  elements.adminBookList.innerHTML = message;
+  elements.loginHelp.innerHTML = message;
 }
 
-elements.tabs.forEach((tab) => {
+elements.loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const payload = await api("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: elements.loginUsername.value.trim(),
+        password: elements.loginPassword.value
+      })
+    });
+    setAuthenticated(payload);
+    elements.loginForm.reset();
+    renderShell();
+    renderAll();
+    setView(defaultViewForUser());
+  } catch (error) {
+    showError(error);
+  }
+});
+
+elements.logoutButton.addEventListener("click", async () => {
+  try {
+    if (authToken) {
+      await api("/api/logout", { method: "POST" });
+    }
+  } catch {
+    // Logout locally even if the server session is already gone.
+  }
+  setLoggedOut();
+});
+
+elements.tabButtons.forEach((tab) => {
   tab.addEventListener("click", () => setView(tab.dataset.view));
 });
 
@@ -441,6 +591,8 @@ elements.personForm.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: elements.personName.value.trim(),
+        username: elements.personUsername.value.trim(),
+        password: elements.personPassword.value,
         role: elements.personRole.value,
         group: elements.personGroup.value.trim()
       })
@@ -487,14 +639,18 @@ elements.resetDemo.addEventListener("click", async () => {
 
 elements.resetAll.addEventListener("click", async () => {
   try {
-    data = await api("/api/reset-all", { method: "POST" });
-    currentStudent = getStudents()[0]?.id ?? "";
-    renderAll();
+    await api("/api/reset-all", { method: "POST" });
+    setLoggedOut();
   } catch (error) {
     showError(error);
   }
 });
 
+if (authToken) {
 loadData().catch((error) => {
-  renderBackendOffline(error);
-});
+    setLoggedOut();
+    renderBackendOffline(error);
+  });
+} else {
+  setLoggedOut();
+}

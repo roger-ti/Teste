@@ -10,23 +10,44 @@
     <header class="topbar">
       <div>
         <p class="eyebrow">Biblioteca de Estudos</p>
-        <h1>Livros, leitura e acompanhamento em um só lugar</h1>
+        <h1>Livros, leitura e acompanhamento em um so lugar</h1>
       </div>
-      <nav class="tabs" aria-label="Alternar area">
-        <button class="tab active" data-view="student">Aluno</button>
+      <nav class="tabs" aria-label="Alternar area" hidden>
+        <button class="tab" data-view="student">Aluno</button>
         <button class="tab" data-view="teacher">Professor</button>
-        <button class="tab" data-view="admin">Administração</button>
+        <button class="tab" data-view="admin">Administracao</button>
       </nav>
+      <div class="session-bar" id="session-bar" hidden>
+        <span id="session-name"></span>
+        <button class="ghost compact" id="logout-button" type="button">Sair</button>
+      </div>
     </header>
 
     <main>
-      <section id="student-view" class="view active" aria-labelledby="student-title">
+      <section id="login-view" class="login-view active" aria-labelledby="login-title">
+        <form class="panel login-panel" id="login-form">
+          <p class="eyebrow">Acesso ao sistema</p>
+          <h2 id="login-title">Entre com usuario e senha</h2>
+          <label class="field">
+            <span>Usuario</span>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="Ex.: ana">
+          </label>
+          <label class="field">
+            <span>Senha</span>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Digite sua senha">
+          </label>
+          <button class="primary" type="submit">Entrar</button>
+          <p class="login-help" id="login-help">Acessos de exemplo: ana / aluno123, prof.lucia / prof123, admin / admin123.</p>
+        </form>
+      </section>
+
+      <section id="student-view" class="view" aria-labelledby="student-title">
         <div class="panel intro">
           <div>
-            <h2 id="student-title">Área do aluno</h2>
-            <p>Escolha seu nome, leia um livro, marque progresso e responda a uma pergunta rápida.</p>
+            <h2 id="student-title">Area do aluno</h2>
+            <p>Acesse os livros, marque o progresso e responda a verificacao de estudo.</p>
           </div>
-          <label class="field">
+          <label class="field" id="student-picker">
             <span>Aluno</span>
             <select id="student-select"></select>
           </label>
@@ -49,7 +70,7 @@
               <strong id="progress-label">0%</strong>
             </div>
             <div class="quiz">
-              <h3>Verificação de estudo</h3>
+              <h3>Verificacao de estudo</h3>
               <p id="quiz-question"></p>
               <div id="quiz-options" class="quiz-options"></div>
               <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
@@ -74,7 +95,7 @@
       <section id="admin-view" class="view" aria-labelledby="admin-title">
         <div class="panel intro">
           <div>
-            <h2 id="admin-title">Administração</h2>
+            <h2 id="admin-title">Administracao</h2>
             <p>Cadastre livros em PDF, alunos, professores e coordenadores.</p>
           </div>
           <button class="primary" id="reset-all">Restaurar dados de exemplo</button>
@@ -88,16 +109,25 @@
               <input id="person-name" type="text" required placeholder="Ex.: Maria Oliveira">
             </label>
             <label class="field">
+              <span>Usuario de acesso</span>
+              <input id="person-username" type="text" required placeholder="Ex.: maria.oliveira">
+            </label>
+            <label class="field">
+              <span>Senha inicial</span>
+              <input id="person-password" type="password" required placeholder="Minimo 4 caracteres">
+            </label>
+            <label class="field">
               <span>Perfil</span>
               <select id="person-role" required>
                 <option value="student">Aluno</option>
                 <option value="teacher">Professor</option>
                 <option value="coordinator">Coordenador</option>
+                <option value="admin">Administrador</option>
               </select>
             </label>
             <label class="field">
               <span>Turma ou setor</span>
-              <input id="person-group" type="text" placeholder="Ex.: 6º ano A">
+              <input id="person-group" type="text" placeholder="Ex.: 6 ano A">
             </label>
             <button class="primary" type="submit">Salvar pessoa</button>
           </form>
@@ -105,24 +135,24 @@
           <form class="panel form-panel" id="book-form">
             <h3>Cadastrar livro em PDF</h3>
             <label class="field">
-              <span>Título do livro</span>
-              <input id="book-title" type="text" required placeholder="Ex.: Matemática - Frações">
+              <span>Titulo do livro</span>
+              <input id="book-title" type="text" required placeholder="Ex.: Matematica - Fracoes">
             </label>
             <label class="field">
               <span>Disciplina</span>
-              <input id="book-subject" type="text" required placeholder="Ex.: Matemática">
+              <input id="book-subject" type="text" required placeholder="Ex.: Matematica">
             </label>
             <label class="field">
               <span>Ano/turma indicada</span>
-              <input id="book-level" type="text" required placeholder="Ex.: 6º ano">
+              <input id="book-level" type="text" required placeholder="Ex.: 6 ano">
             </label>
             <label class="field">
               <span>Arquivo PDF</span>
               <input id="book-pdf" type="file" accept="application/pdf">
             </label>
             <label class="field">
-              <span>Pergunta de verificação</span>
-              <input id="book-question" type="text" placeholder="Ex.: Qual é a ideia principal do texto?">
+              <span>Pergunta de verificacao</span>
+              <input id="book-question" type="text" placeholder="Ex.: Qual e a ideia principal do texto?">
             </label>
             <label class="field">
               <span>Resposta correta</span>
