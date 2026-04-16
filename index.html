@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Biblioteca de Estudos</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Biblioteca de Estudos</p>
+        <h1>Livros, leitura e acompanhamento em um só lugar</h1>
+      </div>
+      <nav class="tabs" aria-label="Alternar area">
+        <button class="tab active" data-view="student">Aluno</button>
+        <button class="tab" data-view="teacher">Professor</button>
+        <button class="tab" data-view="admin">Administração</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="student-view" class="view active" aria-labelledby="student-title">
+        <div class="panel intro">
+          <div>
+            <h2 id="student-title">Área do aluno</h2>
+            <p>Escolha seu nome, leia um livro, marque progresso e responda a uma pergunta rápida.</p>
+          </div>
+          <label class="field">
+            <span>Aluno</span>
+            <select id="student-select"></select>
+          </label>
+        </div>
+
+        <section class="library" aria-label="Lista de livros" id="book-list"></section>
+      </section>
+
+      <section id="reader-view" class="view" aria-labelledby="reader-title">
+        <button class="ghost" id="back-to-library">Voltar para a biblioteca</button>
+        <article class="reader">
+          <div class="book-cover" id="reader-cover" aria-hidden="true"></div>
+          <div class="reader-content">
+            <p class="eyebrow" id="reader-subject"></p>
+            <h2 id="reader-title"></h2>
+            <p id="reader-description"></p>
+            <div class="progress-block">
+              <label for="progress-range">Progresso de leitura</label>
+              <input id="progress-range" type="range" min="0" max="100" step="5">
+              <strong id="progress-label">0%</strong>
+            </div>
+            <div class="quiz">
+              <h3>Verificação de estudo</h3>
+              <p id="quiz-question"></p>
+              <div id="quiz-options" class="quiz-options"></div>
+              <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="teacher-view" class="view" aria-labelledby="teacher-title">
+        <div class="panel intro">
+          <div>
+            <h2 id="teacher-title">Painel do professor</h2>
+            <p>Acompanhe leitura, respostas e alunos que precisam de apoio.</p>
+          </div>
+          <button class="primary" id="reset-demo">Limpar progresso de exemplo</button>
+        </div>
+
+        <div class="metrics" id="metrics"></div>
+        <section class="dashboard" id="dashboard"></section>
+      </section>
+
+      <section id="admin-view" class="view" aria-labelledby="admin-title">
+        <div class="panel intro">
+          <div>
+            <h2 id="admin-title">Administração</h2>
+            <p>Cadastre livros em PDF, alunos, professores e coordenadores.</p>
+          </div>
+          <button class="primary" id="reset-all">Restaurar dados de exemplo</button>
+        </div>
+
+        <div class="admin-grid">
+          <form class="panel form-panel" id="person-form">
+            <h3>Cadastrar pessoa</h3>
+            <label class="field">
+              <span>Nome completo</span>
+              <input id="person-name" type="text" required placeholder="Ex.: Maria Oliveira">
+            </label>
+            <label class="field">
+              <span>Perfil</span>
+              <select id="person-role" required>
+                <option value="student">Aluno</option>
+                <option value="teacher">Professor</option>
+                <option value="coordinator">Coordenador</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Turma ou setor</span>
+              <input id="person-group" type="text" placeholder="Ex.: 6º ano A">
+            </label>
+            <button class="primary" type="submit">Salvar pessoa</button>
+          </form>
+
+          <form class="panel form-panel" id="book-form">
+            <h3>Cadastrar livro em PDF</h3>
+            <label class="field">
+              <span>Título do livro</span>
+              <input id="book-title" type="text" required placeholder="Ex.: Matemática - Frações">
+            </label>
+            <label class="field">
+              <span>Disciplina</span>
+              <input id="book-subject" type="text" required placeholder="Ex.: Matemática">
+            </label>
+            <label class="field">
+              <span>Ano/turma indicada</span>
+              <input id="book-level" type="text" required placeholder="Ex.: 6º ano">
+            </label>
+            <label class="field">
+              <span>Arquivo PDF</span>
+              <input id="book-pdf" type="file" accept="application/pdf">
+            </label>
+            <label class="field">
+              <span>Pergunta de verificação</span>
+              <input id="book-question" type="text" placeholder="Ex.: Qual é a ideia principal do texto?">
+            </label>
+            <label class="field">
+              <span>Resposta correta</span>
+              <input id="book-answer" type="text" placeholder="Ex.: A ideia principal">
+            </label>
+            <button class="primary" type="submit">Salvar livro</button>
+          </form>
+        </div>
+
+        <div class="admin-lists">
+          <section class="panel list-panel">
+            <h3>Pessoas cadastradas</h3>
+            <div id="people-list"></div>
+          </section>
+          <section class="panel list-panel">
+            <h3>Livros cadastrados</h3>
+            <div id="admin-book-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
